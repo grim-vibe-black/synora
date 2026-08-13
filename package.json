@@ -1,0 +1,32 @@
+{
+  "name": "synora",
+  "version": "1.0.6",
+  "description": "Synora launcher: local video voiceover + caption CLI agent. Spawns the bundled Python CLI (python -m synora).",
+  "keywords": [
+    "synora",
+    "subtitles",
+    "captions",
+    "voiceover",
+    "ffmpeg",
+    "whisper"
+  ],
+  "bin": {
+    "synora": "bin/synora.js"
+  },
+  "files": [
+    "bin",
+    "synora",
+    "tests",
+    "pyproject.toml",
+    "requirements.txt",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=14"
+  },
+  "scripts": {
+    "test": "python -m unittest discover -s tests"
+  },
+  "license": "MIT"
+}
