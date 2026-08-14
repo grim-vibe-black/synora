@@ -115,25 +115,7 @@ Real terminal screenshots belong in `docs/screenshots/` (see the project structu
 
 ## Installing
 
-### Option A — pip (Python)
-
-```powershell
-pip install synora
-synora version
-```
-
-Installs the `synora` console command and the `faster-whisper` dependency. `ffmpeg` must also be on your PATH (see [Doctor](#doctor) to check).
-
-### Option B — npm (Node)
-
-```powershell
-npm install -g synora
-synora version
-```
-
-The npm package bundles the Python source and spawns `python -m synora` with it on `PYTHONPATH`, so it works from any working directory without touching PyPI. `ffmpeg` and Python 3.10+ are still required.
-
-### Option C — run from source (no install)
+Run from source — clone, install the one dependency, and go:
 
 ```powershell
 git clone https://github.com/<you>/synora
@@ -141,6 +123,8 @@ cd synora
 python -m pip install faster-whisper
 python -m synora
 ```
+
+`ffmpeg` must also be on your PATH (see [Doctor](#doctor) to check).
 
 ---
 
@@ -289,7 +273,7 @@ Synora is **local-first by design**:
 ## One-time setup
 
 ```powershell
-python -m pip install faster-whisper   # or: pip install synora
+python -m pip install faster-whisper
 ```
 
 First run downloads the model (~460 MB for `small.en`) from Hugging Face. One time only — every run after that is fully offline.
@@ -303,9 +287,8 @@ python -m unittest discover -s tests
 ## Project structure
 
 ```
-synora/
-├── .github/workflows/publish.yml  CI: tests on push, PyPI + npm on tag
-├── docs/screenshots/              real terminal screenshots (drop here)
+├── .github/workflows/ci.yml  CI: tests on push & PR (win + ubuntu, 3.10 + 3.12)
+├── docs/screenshots/          real terminal screenshots (drop here)
 ├── synora/
 │   ├── __init__.py      version
 │   ├── __main__.py      `python -m synora`
@@ -319,10 +302,6 @@ synora/
 │   ├── log.py           logging + ANSI colors (auto-disabled when piped)
 │   └── errors.py        SynoraError hierarchy
 ├── tests/               stdlib unittest (chunking, SRT, dispatch, prompts)
-├── pyproject.toml       metadata + `synora` console entry point
-├── requirements.txt     faster-whisper
-├── package.json         npm wrapper metadata (bin → `synora`)
-├── bin/synora.js        npm launcher: spawns `python -m synora` anywhere
 ├── LICENSE              MIT license
 └── Desktop/Synora/      finished videos (and .srt) land here (auto-created)
 ```
@@ -331,7 +310,7 @@ synora/
 
 Versions follow `A.B.C`: `C` increments by 1 for every feature added or removed; `B` increments when `C` rolls over 9 → 0; `A` increments when `B` rolls over 9 → 0. Bug fixes do **not** bump the version.
 
-- **v1.0.6** (current): output defaults to a `Desktop/Synora\` folder that is auto-created and OneDrive-aware (never depends on the launch directory). Added an npm wrapper and full rebrand to **Synora**.
+- **v1.0.6** (current): output defaults to a `Desktop/Synora\` folder that is auto-created and OneDrive-aware (never depends on the launch directory). Full rebrand to **Synora**.
 - **v1.0.5**: two new operations — `captions` (transcribe a video's own audio, no MP3) and `mute` (remove the audio track) — plus an interactive no-args menu that asks which operation to run. Docs trimmed to a single README for publishing.
 - **v1.0.4**: professional CLI agent — package restructure, `run`/`doctor`/`version` subcommands, staged progress with spinner and timing, `--verbose`/`--quiet`, exit codes, tests, strict caption limits, relative-output burn fix; interactive double-click mode removed.
 - **v1.0.3**: professional captioning — word-level timestamps + smart chunking into short synced captions.
