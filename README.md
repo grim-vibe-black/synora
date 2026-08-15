@@ -33,6 +33,17 @@ Three operations, all tested end-to-end on real files:
 
 ---
 
+## Documentation
+
+| Doc | Contents |
+|---|---|
+| [docs/CLI.md](docs/CLI.md) | Complete command reference: every command, option, example, and exit code |
+| [docs/INSTALL.md](docs/INSTALL.md) | Prerequisites, ffmpeg setup, the one dependency, first run |
+| [docs/USAGE.md](docs/USAGE.md) | Interactive menu walkthrough, recipes, output naming, privacy |
+| [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Common problems and fixes, `--verbose` diagnosis |
+
+---
+
 ## Example — input → output
 
 A real **combine** run: give Synora a video and a voice recording, and get back the same video (unchanged quality) with the narration as its new audio and synced captions burned in.
@@ -118,7 +129,7 @@ Real terminal screenshots belong in `docs/screenshots/` (see the project structu
 Run from source — clone, install the one dependency, and go:
 
 ```powershell
-git clone https://github.com/<you>/synora
+git clone https://github.com/grim-vibe-black/synora
 cd synora
 python -m pip install faster-whisper
 python -m synora
@@ -130,6 +141,12 @@ python -m synora
 
 ## CLI usage
 
+```
+synora [COMMAND] [ARGS] [OPTIONS]
+```
+
+Run with no command to open the interactive menu. Supported commands: `combine`, `captions`, `mute`, `doctor`, `version`.
+
 ### Interactive (easiest)
 
 Run with no arguments and pick an operation (see the screenshot above):
@@ -140,33 +157,76 @@ synora
 
 Each operation then asks for the file paths (drag & drop works — quotes are stripped automatically), the output name, and whether to keep the `.srt`. The menu returns after each run; `q` (or Ctrl-C) quits.
 
-### Command line
+### Command reference
 
-```powershell
-synora combine video.mp4 audio.mp3 [-o output.mp4] [--model ...] [--keep-srt]
-synora captions video.mp4 [-o output.mp4] [--model ...] [--keep-srt]
-synora mute video.mp4 [-o output.mp4]
-synora doctor
-synora version
+#### `combine`
+
+Replace a video's audio with an MP3 voiceover, transcribe it, and burn synced captions into a copy of the video.
+
+```
+synora combine VIDEO AUDIO [OPTIONS]
+synora run VIDEO AUDIO [OPTIONS]        # alias for combine
+synora VIDEO AUDIO [OPTIONS]            # combine is the default command
 ```
 
-`combine` is the default, so plain positional args still work (and `run` is accepted as an alias for `combine`):
+| Argument | Description |
+|---|---|
+| `VIDEO` | Input video file (`.mp4`) — required |
+| `AUDIO` | Input voiceover/audio file (`.mp3`) — required |
+
+| Option | Description |
+|---|---|
+| `-o, --output PATH` | Output video path (default: `Desktop/Synora/output.mp4`) |
+| `--model NAME` | Whisper model: `small.en` (default), `base.en` (faster), `medium.en` (more accurate) |
+| `--keep-srt` | Also keep the generated `.srt` subtitle file alongside the video |
 
 ```powershell
-synora video.mp4 audio.mp3 ...
+synora combine sample.mp4 narration.mp3 --keep-srt
+synora captions-demo.mp4 voice.mp3 -o build/captioned.mp4 --model base.en
 ```
 
-### Flags
+#### `captions`
 
-| Flag | Applies to | Description |
-|---|---|---|
-| `-o, --output` | combine / captions / mute | Output path (default: `Desktop\Synora\output.mp4` — created automatically on the real Desktop, even under a OneDrive redirect) |
-| `--model` | combine / captions | Whisper model: `small.en` (default), `base.en` (faster), `medium.en` (more accurate) |
-| `--keep-srt` | combine / captions | Also keep the generated `.srt` subtitle file alongside the video |
-| `-v, --verbose` | all | Debug-level logging + full ffmpeg output |
-| `-q, --quiet` | all | Suppress progress; errors only |
+Add captions to a video using its own audio track — no MP3 needed.
 
-### Doctor
+```
+synora captions VIDEO [OPTIONS]
+```
+
+| Argument | Description |
+|---|---|
+| `VIDEO` | Input video file (`.mp4`) — required |
+
+Same options as `combine` (`-o/--output`, `--model`, `--keep-srt`).
+
+```powershell
+synora captions talk.mp4 --keep-srt
+synora captions talk.mp4 -o Desktop\Synora\talk-captioned.mp4 --model medium.en
+```
+
+#### `mute`
+
+Remove the audio track, copying the video stream lossless (no re-encode).
+
+```
+synora mute VIDEO [OPTIONS]
+```
+
+| Argument | Description |
+|---|---|
+| `VIDEO` | Input video file (`.mp4`) — required |
+
+| Option | Description |
+|---|---|
+| `-o, --output PATH` | Output video path (default: `Desktop/Synora/output.mp4`) |
+
+```powershell
+synora mute raw.mp4 -o silent.mp4
+```
+
+#### `doctor`
+
+Check the environment and report what is ready (and what is not). Exits `0` when all checks pass, `1` otherwise.
 
 ```powershell
 synora doctor
@@ -177,6 +237,55 @@ synora doctor
 [ok] output dir       C:\Users\mkaru\OneDrive\Desktop\Synora (writable)
 ✓ all checks passed — ready:  synora video.mp4 audio.mp3
 ```
+
+| Check | Verified |
+|---|---|
+| `python` | Running Python version |
+| `ffmpeg` | On PATH and executable (`ffmpeg -version`) |
+| `faster-whisper` | Installed and importable |
+| `models` | Whisper models already cached locally (first run downloads on demand) |
+| `output dir` | `Desktop/Synora/` created and writable |
+
+#### `version`
+
+Print the installed version and exit.
+
+```powershell
+synora version
+synora 1.0.6
+```
+
+`synora --version` is equivalent.
+
+### Global options
+
+| Option | Description |
+|---|---|
+| `-v, --verbose` | Debug-level logging + full ffmpeg output (implies full tracebacks on error) |
+| `-q, --quiet` | Suppress all progress output; errors only |
+| `--version` | Print version and exit |
+
+`-v` and `-q` are mutually exclusive and apply to every command. Without a TTY (piped output), spinners and ANSI colors are disabled automatically.
+
+### Exit codes
+
+| Code | Meaning |
+|---|---|
+| `0` | Success |
+| `1` | Expected error (`SynoraError` — missing file, missing ffmpeg/faster-whisper, failed ffmpeg run) or unexpected error |
+| `130` | Interrupted with Ctrl-C |
+
+### Common errors
+
+| Message | Cause / fix |
+|---|---|
+| `video file not found: <path>` | The `VIDEO` path does not exist — check the path |
+| `audio file not found: <path>` | The `AUDIO` path does not exist — check the path |
+| `ffmpeg not found on PATH...` | Install ffmpeg or add it to PATH, then run `synora doctor` |
+| `faster-whisper is not installed...` | Run `python -m pip install faster-whisper` |
+| `command failed (exit N): ffmpeg ...` | ffmpeg rejected the input/output — re-run with `--verbose` to see ffmpeg's full error output |
+
+For any unexpected failure, re-run with `--verbose` for the full traceback.
 
 ---
 
@@ -288,7 +397,13 @@ python -m unittest discover -s tests
 
 ```
 ├── .github/workflows/ci.yml  CI: tests on push & PR (win + ubuntu, 3.10 + 3.12)
-├── docs/screenshots/          real terminal screenshots (drop here)
+├── docs/                     full docs
+│   ├── index.md              docs hub
+│   ├── CLI.md                complete command reference (commands, options, exit codes)
+│   ├── INSTALL.md            prerequisites, ffmpeg, first run
+│   ├── USAGE.md              interactive mode, recipes, output naming
+│   ├── TROUBLESHOOTING.md    common problems & fixes
+│   └── screenshots/          real terminal screenshots (drop here)
 ├── synora/
 │   ├── __init__.py      version
 │   ├── __main__.py      `python -m synora`
